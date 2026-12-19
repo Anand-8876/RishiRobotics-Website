@@ -16,3 +16,7 @@ backend/media/
 # --- System ---
 .DS_Store
 Thumbs.db
+# --- Python caches (any depth) ---
+__pycache__/
+*.pyc
+.env
