@@ -1,31 +1,27 @@
 from rest_framework import serializers
-from .models import Article, Category
+from .models import Category, Article
 
-# 1. New Mini Serializer for the Sidebar
-class SidebarArticleSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Article
-        fields = ['id', 'title', 'slug']
-
-# 2. Updated Category Serializer (Now includes articles!)
 class CategorySerializer(serializers.ModelSerializer):
-    # This fetches all articles connected to this category
-    # Note: 'article_set' is the default name Django gives to the reverse relationship
-    articles = SidebarArticleSerializer(many=True, read_only=True, source='article_set')
+    articles = serializers.SerializerMethodField()
+
+    def get_articles(self, obj):
+        # We only return published articles nested within the category
+        published_articles = obj.article_set.filter(is_published=True).order_by('order_index')
+        return ArticleListSerializer(published_articles, many=True).data
 
     class Meta:
         model = Category
-        fields = ['id', 'name', 'slug', 'articles']
+        fields = ['id', 'name', 'slug', 'description', 'icon', 'difficulty_level', 'order_index', 'color', 'articles']
 
 # 3. Existing Serializers (No changes needed below)
 class ArticleListSerializer(serializers.ModelSerializer):
-    category = CategorySerializer(read_only=True)
     class Meta:
         model = Article
-        fields = ['id', 'title', 'slug', 'category', 'created_at', 'is_published']
+        fields = ['id', 'title', 'slug', 'category', 'created_at', 'is_published', 'duration_minutes', 'content']
 
 class ArticleDetailSerializer(serializers.ModelSerializer):
     category = CategorySerializer(read_only=True)
+    
     class Meta:
         model = Article
-        fields = ['id', 'title', 'slug', 'category', 'content', 'created_at', 'updated_at']
+        fields = '__all__'
